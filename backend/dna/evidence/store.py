@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from typing import List, Optional
 
 from dna.models import Evidence
-from dna.storage.db import get_db_session, EvidenceModel
+from dna.storage.db import get_db_session, release_database, EvidenceModel
 
 logger = logging.getLogger("dna.evidence.store")
 
@@ -69,19 +69,7 @@ class EvidenceStore:
             self._session.close()
             self._session = None
         if self.db_path:
-            import os
-            db_path_or_url = self.db_path
-            if "://" not in db_path_or_url:
-                db_path_or_url = f"sqlite:///{os.path.abspath(db_path_or_url)}"
-            from dna.storage.db import _engines, _sessions
-            if db_path_or_url in _engines:
-                try:
-                    _engines[db_path_or_url].dispose()
-                except Exception:
-                    logger.warning("Failed to dispose engine for %s", db_path_or_url)
-                del _engines[db_path_or_url]
-            if db_path_or_url in _sessions:
-                del _sessions[db_path_or_url]
+            release_database(self.db_path)
 
     @contextmanager
     def transaction(self):

@@ -108,7 +108,7 @@ frontend/src/pages/         dashboard, graph workspace, heatmaps
 python -m pytest
 ```
 
-442 tests cover parsing, Git mining, the engines, storage, security checks and the API. CI runs them and builds the frontend on every push.
+443 tests cover parsing, Git mining, the engines, storage, security checks and the API. CI runs them and builds the frontend on every push.
 
 ## Limitations
 

@@ -2,7 +2,7 @@ import json
 import logging
 from typing import Optional
 from dna.models import EntityGraph, Entity, EntityRelation
-from dna.storage.db import get_db_session, EntityModel, RelationModel, SettingModel
+from dna.storage.db import get_db_session, release_database, EntityModel, RelationModel, SettingModel
 
 logger = logging.getLogger("dna.storage.store")
 
@@ -73,19 +73,7 @@ class SCStore:
             self._session.close()
             self._session = None
         if self.db_path:
-            import os
-            db_path_or_url = self.db_path
-            if "://" not in db_path_or_url:
-                db_path_or_url = f"sqlite:///{os.path.abspath(db_path_or_url)}"
-            from dna.storage.db import _engines, _sessions
-            if db_path_or_url in _engines:
-                try:
-                    _engines[db_path_or_url].dispose()
-                except Exception:
-                    logger.warning("Failed to dispose SCStore engine for %s", db_path_or_url)
-                del _engines[db_path_or_url]
-            if db_path_or_url in _sessions:
-                del _sessions[db_path_or_url]
+            release_database(self.db_path)
 
     def save_entity_graph(self, graph: EntityGraph) -> None:
         if not self._session:

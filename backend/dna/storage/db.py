@@ -55,8 +55,10 @@ def get_db_session(db_path_or_url: str = None):
     if "://" not in db_path_or_url:
         db_path_or_url = f"sqlite:///{os.path.abspath(db_path_or_url)}"
 
-    if db_path_or_url in _sessions:
-        return _sessions[db_path_or_url]()
+    # Read once: another thread may drop the entry between a check and a lookup.
+    session_factory = _sessions.get(db_path_or_url)
+    if session_factory:
+        return session_factory()
 
     with _db_init_lock:
         if db_path_or_url in _sessions:
@@ -117,6 +119,22 @@ def get_db_session(db_path_or_url: str = None):
         _sessions[db_path_or_url] = sm
         
         return sm()
+
+def release_database(db_path: str) -> None:
+    """Drops and disposes the cached engine of a database file.
+
+    Several engines share one evidence database and close it at the same time,
+    so the entry may already be gone. Threads still using the engine keep working.
+    """
+    url = db_path if "://" in db_path else f"sqlite:///{os.path.abspath(db_path)}"
+    with _db_init_lock:
+        engine = _engines.pop(url, None)
+        _sessions.pop(url, None)
+    if engine:
+        try:
+            engine.dispose()
+        except Exception:
+            logger.warning("Failed to dispose engine for %s", url)
 
 # ----------------- Declarative Models -----------------
 
