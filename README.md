@@ -1,160 +1,130 @@
-# 🧬 Project DNA
+<h1 align="center">Project DNA</h1>
 
-> **Enterprise Codebase Intelligence & Architectural Reasoning Platform**
+<p align="center">
+  <b>Point it at a Git repository and see how the code really fits together.</b><br>
+  Parses the source, mines the Git history, and shows structure, complexity, ownership and risk on one dashboard and a 3D code graph.
+</p>
 
-Project DNA is a production-grade static codebase analysis and architectural reasoning platform. It parses source code into intricate Abstract Syntax Tree (AST) entity graphs, correlates structural metrics with deep Git operational history, and uses deterministic reasoning algorithms to discover structural risks, design cycles, knowledge silos, and AI-driven refactoring paths.
+<p align="center">
+  <a href="https://project-dna-platform.vercel.app/"><b>Live demo</b></a> ·
+  <a href="#quickstart"><b>Quickstart</b></a> ·
+  <a href="HOW_TO_USE.md"><b>User guide</b></a> ·
+  <a href="#limitations"><b>Limitations</b></a>
+</p>
 
-![Project DNA Dashboard](https://img.shields.io/badge/Status-Production_Ready-success) ![React](https://img.shields.io/badge/Frontend-React_18_%2B_Vite-61DAFB?logo=react) ![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688?logo=fastapi) ![Three.js](https://img.shields.io/badge/3D_Engine-Three.js-black?logo=three.js)
+<p align="center">
+  <a href="https://github.com/itripathiharsh/project-dna/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/itripathiharsh/project-dna/actions/workflows/ci.yml/badge.svg"></a>
+  <img alt="Python 3.12" src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white">
+  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white">
+  <img alt="React 19" src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black">
+  <img alt="Tree-sitter" src="https://img.shields.io/badge/parsing-Tree--sitter-6366f1">
+</p>
 
----
+<p align="center">
+  <img src="docs/images/demo.gif" width="860" alt="Complexity heatmap, the 3D code graph being rotated, and the Git activity page">
+</p>
+<p align="center"><sub>Project DNA analyzing its own code.</sub></p>
 
-## 🚀 Key Features
+## What it answers
 
-* **🌐 3D Architecture Globe**: Navigate your entire codebase in a fully interactive, force-directed 3D WebGL environment. Visualize dependency links, circular cycles, and class hierarchies dynamically.
-* **📊 Six Production-Grade Heatmaps**:
-  * **Git Intelligence Center**: A beautiful Bento Box dashboard visualizing Commit Timelines, Author Collaboration Networks, Hot/Unstable Files, and Abandoned Modules.
-  * **Complexity Heatmap**: Pinpoint cognitive and cyclomatic complexity hotspots down to the exact function line.
-  * **Risk Heatmap**: An aggregated composite score of churn, complexity, and security vulnerabilities.
-  * **Coupling & Dependency Heatmaps**: Detect monolithic architectural flaws and excessive fan-in/fan-out metrics.
-  * **Ownership Heatmap**: Calculate Bus Factor risk and identify single points of failure in team knowledge.
-* **🔍 Multi-Language AST Parsing**: Full parsing support for Python, JavaScript, TypeScript, Go, and Rust using advanced `tree-sitter` integration.
-* **🤖 AI-Driven Insight Interpretation**: Every heatmap and graph node features an AI-generated natural language explanation, detailing exactly *why* a metric is flagged and *how* to fix it.
-* **☁️ GitHub Native Integration**: Seamlessly fetch, clone, and analyze remote GitHub repositories directly from the dashboard.
+| Question | Where to look |
+|---|---|
+| Which files are the hardest to change? | **Complexity heatmap**: cyclomatic and cognitive complexity, nesting and size per file and function |
+| What breaks if I touch this? | **Graph workspace**: a 3D map of files, classes and functions, with cycles, inheritance and imports |
+| Where does the team keep reworking? | **Git activity**: hot, unstable and abandoned files, and who edits the same code |
+| Who is the only person who knows this? | **Ownership heatmap**: knowledge concentration and bus factor |
+| What should I fix first? | **Risk center**: churn, complexity and security findings combined |
 
----
+Findings come from fixed rules over the parsed code and the Git history, and are stored as evidence. No language model is needed, and your code is not sent to one.
 
-## 🏛️ System Architecture
+<p align="center">
+  <img src="docs/images/dashboard.png" width="410" alt="Dashboard with health scores">
+  <img src="docs/images/git-activity.png" width="410" alt="Git activity page">
+</p>
+
+Parses **Python, JavaScript, TypeScript, Go and Rust**.
+
+## Quickstart
+
+You need Python 3.12, Node.js 20 and Git.
+
+1. Get the code and start the API
+   ```bash
+   git clone https://github.com/itripathiharsh/project-dna.git
+   cd project-dna
+   pip install -r requirements.txt
+   python start.py
+   ```
+2. In a second terminal, start the web app
+   ```bash
+   cd frontend
+   npm install
+   npm run dev
+   ```
+3. Open http://localhost:5173 and give it a local folder or a public GitHub URL
+
+API reference: http://localhost:8000/docs
+
+## Architecture
 
 ```mermaid
-flowchart TD
-    subgraph Frontend ["React SPA (Vite)"]
-        UI["Warm Obsidian UI"]
-        Workspace["3D WebGL Graph Workspace"]
-        Dashboards["Heatmap & Intelligence Dashboards"]
+flowchart LR
+    R[Local folder or<br>GitHub URL] --> D[Discovery<br>and file index]
+    subgraph Pipeline
+        D --> P[Tree-sitter<br>parser]
+        P --> N[Normalizer and<br>symbol table]
+        N --> G[Entity and<br>dependency graph]
+        D --> H[Git history<br>miner]
+        G --> E1[Structural]
+        G --> E2[Risk]
+        H --> E3[Evolution]
+        H --> E4[Knowledge]
+        E1 & E2 & E3 & E4 --> I[Reasoning<br>and scores]
     end
-
-    subgraph Backend ["FastAPI Server"]
-        API["REST API Gateway"]
-        Orchestrator["Analysis Orchestrator"]
-        
-        subgraph Scanning_Pipeline ["Scanning Pipeline"]
-            Dis["Remote GitHub / Local Discovery"]
-            Git["Git History Miner"]
-            Parse["Tree-Sitter AST Parser"]
-            Norm["Entity Normalizer"]
-        end
-        
-        subgraph Reasoning_Engines ["Reasoning Engines"]
-            Struct["Structural & Coupling"]
-            Evol["Evolution & Churn"]
-            Know["Knowledge & Ownership"]
-            Risk["Risk & Security"]
-        end
-    end
-
-    subgraph Storage ["Persistent Storage"]
-        DB_Sys["dna_system.db"]
-        DB_SC["sc_store.db"]
-        DB_Ev["ev_store.db"]
-    end
-
-    UI --> Workspace
-    UI --> Dashboards
-    Workspace & Dashboards --> API
-    API --> Orchestrator
-    
-    Orchestrator --> Scanning_Pipeline
-    Scanning_Pipeline --> Reasoning_Engines
-    Reasoning_Engines --> Storage
-    API --> Storage
+    G --> S[(SQLite<br>entities)]
+    E1 & E2 & E3 & E4 --> V[(SQLite<br>evidence)]
+    S & V --> A[FastAPI]
+    I --> A
+    A <--> W[React + Three.js]
 ```
 
----
-
-## 📂 Repository Structure
+The steps run as a dependency graph, so independent engines run side by side and a failed step is retried.
 
 ```text
-├── backend/            # FastAPI REST backend and reasoning engines
-│   ├── dna/
-│   │   ├── api/        # Routers and endpoints (heatmaps, github, analysis)
-│   │   ├── storage/    # SQLite store engines for entities and evidence
-│   │   ├── engines/    # Core analysis processors (structural, risk, git)
-│   │   └── parser/     # Tree-sitter AST traversal and parsing logic
-├── frontend/           # Vite React SPA (Dark Mode Obsidian Design System)
-│   ├── src/
-│   │   ├── pages/      # 3D Graph Workspace, Heatmaps, Git Intelligence, Dashboard
-│   │   ├── components/ # Reusable UI components (Bento Boxes, Metrics)
-│   │   └── services/   # Axios API client gateways
-├── tests/              # 360+ Integration and Unit tests (Pytest)
-├── requirements.txt    # Python backend dependencies
-└── package.json        # Frontend workspace configuration
+backend/dna/
+├── discovery/ indexer/     find and classify files
+├── parser/ normalizer/     Tree-sitter syntax trees to one common shape
+├── symbols/ graph/ entities/   who defines, imports and calls what
+├── git_history/            commits, churn, blame
+├── engines/ reasoning/     structural, evolution, knowledge, risk, scores
+├── evidence/ storage/      SQLite stores
+└── api/                    FastAPI routes
+frontend/src/pages/         dashboard, graph workspace, heatmaps
 ```
 
----
-
-## 🛠️ Getting Started
-
-### 1. Prerequisites
-* **Python 3.10+** (Required for AST parsing and FastAPI)
-* **Node.js 18+** (Required for the Vite + React frontend)
-* **Git** (Required for GitHub remote repository cloning)
-
-### 2. Backend Setup
-```bash
-# Clone the repository
-git clone https://github.com/itripathiharsh/Project-s-DNA.git
-cd Project-s-DNA
-
-# Install Python dependencies
-pip install -r requirements.txt
-
-# Start the FastAPI server (Runs on port 8000)
-python -m uvicorn dna.api.app:app --host 0.0.0.0 --port 8000 --reload
-```
-
-### 3. Frontend Setup
-```bash
-# Open a new terminal window
-cd frontend
-
-# Install Node dependencies
-npm install
-
-# Start the React development server
-npm run dev
-```
-Open [http://localhost:5173](http://localhost:5173) in your browser. (Note: The backend defaults to port 8000).
-
----
-
-## 🎮 How To Use
-
-1. **Onboarding**: When you open the platform, you will be greeted by the Onboarding screen. You can either provide a local directory path (e.g., `/var/www/html/my-app`) or paste a **public GitHub URL** (e.g., `https://github.com/user/repo`).
-2. **Analysis Phase**: Click "Run Full Analysis". The backend orchestrator will pull the code, map the AST, mine the Git history, and run the reasoning engines. This may take a minute for large repositories.
-3. **Explore the 3D Graph**: Navigate to the **Architecture Graph** in the sidebar. Use your mouse to rotate, zoom, and drag the 3D globe. Use the top filters to view Circular Cycles or Database Models. Click on any node to view its structural properties and coupling dependencies.
-4. **Review Heatmaps**: Open the **Git Intelligence Center** or the **Risk Heatmap** to see detailed chronological breakdowns, team collaboration networks, and AI-interpreted risk summaries.
-
----
-
-## 🧪 Testing
-
-Project DNA includes a massive automated test suite covering parsing, orchestration, and API routing.
+## Tests
 
 ```bash
-# Run the full integration suite
-python -m pytest tests/ --ignore=tests/_perf_target
+python -m pytest
 ```
 
----
+442 tests cover parsing, Git mining, the engines, storage, security checks and the API. CI runs them and builds the frontend on every push.
 
-## 🚀 Deployment
+## Limitations
 
-* **Frontend**: Automatically deployed via **Vercel**.
-* **Backend**: Automatically deployed and hosted via **Render**.
+- **The live demo is one shared workspace.** It shows the latest repository anyone analyzed. Use public code only, and run it locally for anything private.
+- **The demo can be slow to wake.** It runs on a free server that sleeps when idle.
+- **Some scores are not real measurements yet.** *Reliability* and *Documentation* on the dashboard are fixed placeholder values, and the test ratio undercounts test files.
+- **Files over 1 MB are skipped**, and other languages are listed but not parsed.
+- **Secret and vulnerability checks are pattern based.** They complement a security scanner and do not replace one.
 
-Changes pushed to the `main` branch of this repository will trigger seamless, zero-downtime redeployments across both cloud providers.
+## Roadmap
 
----
+- [ ] Replace the two placeholder scores with measured ones
+- [ ] Separate workspaces, so demo visitors don't share one
+- [ ] Reparse only changed files without losing links between files
+- [ ] Java and Kotlin parsing
 
-## ⚖️ License
-Proprietary engineering asset under Project DNA Core. All rights reserved.
+## License
+
+Proprietary. All rights reserved.
