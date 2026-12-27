@@ -202,7 +202,10 @@ class PipelineDAG:
                 return run_git
             elif step_id == "indexer":
                 from dna.indexer.orchestrator import index_repository
-                return lambda ctx: index_repository(ctx.repo_path, ctx.data["discovery"])
+                from dna.models import FileInventory
+                # An empty baseline means every file is parsed. Skipping unchanged files left the
+                # graph empty when the same code was analyzed again or on another branch.
+                return lambda ctx: index_repository(ctx.repo_path, ctx.data["discovery"], FileInventory(files=[]))
             elif step_id == "parser":
                 from dna.parser.orchestrator import parse_repository
                 return lambda ctx: parse_repository(ctx.data["indexer"])

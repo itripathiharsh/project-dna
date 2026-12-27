@@ -1,3 +1,4 @@
+import os
 import subprocess
 import shutil
 from datetime import datetime, timezone
@@ -13,7 +14,14 @@ def _check_git_installed():
         raise GitNotInstalledError()
 
 
+def _check_folder(cmd: list[str], cwd: str) -> None:
+    # A missing folder raises FileNotFoundError on Linux, just like a missing git.
+    if not os.path.isdir(cwd):
+        raise GitCommandError(" ".join(cmd), -1, f"Folder not found: {cwd}")
+
+
 def _run_git(cmd: list[str], cwd: str) -> str:
+    _check_folder(cmd, cwd)
     try:
         proc = subprocess.run(
             cmd, capture_output=True, text=True, encoding="utf-8", cwd=cwd, timeout=300
@@ -27,6 +35,7 @@ def _run_git(cmd: list[str], cwd: str) -> str:
 
 def _run_git_stream(cmd: list[str], cwd: str):
     _check_git_installed()
+    _check_folder(cmd, cwd)
     try:
         proc = subprocess.Popen(
             cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=cwd, text=True, encoding="utf-8"

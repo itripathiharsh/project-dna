@@ -62,16 +62,15 @@ def run_full_analysis(repo_path: str, branch: str = None, progress_callback: Cal
         # Instantiate declarative DAG
         dag = PipelineDAG()
 
-        # Intercept steps to perform incremental merging after 'entities' step
+        # Save the entity graph as soon as the 'entities' step has built it
         original_progress_callback = progress_callback
         
         def dag_progress_callback(step_id: str, status: str, percent: int, message: str):
-            # When the entities step succeeds, merge it with the existing database graph
             if step_id == "entities" and status == "success":
                 try:
-                    _perform_incremental_merge(context, branch)
+                    _save_entity_graph(context)
                 except Exception as e:
-                    logger.error("Failed to perform incremental merge: %s", e)
+                    logger.error("Failed to save the entity graph: %s", e)
             
             if original_progress_callback:
                 original_progress_callback(step_id, status, percent, message)
@@ -170,73 +169,21 @@ def run_full_analysis(repo_path: str, branch: str = None, progress_callback: Cal
 
         return res_dict
 
-def _perform_incremental_merge(context: PipelineContext, branch: str = None):
-    """Merges the newly parsed delta entity graph with the existing full entity graph."""
+def _save_entity_graph(context: PipelineContext):
+    """Attaches content hashes to the entities and saves the graph where the engines read it."""
     inventory = context.data.get("indexer")
-    delta_graph = context.data.get("entities")
-    
-    if not inventory or not delta_graph:
+    graph = context.data.get("entities")
+
+    if not inventory or not graph:
         return
 
-    # Determine changed or deleted files
-    changed_files = {f.relative_path for f in inventory.files if getattr(f, "change_type", "modified") in ("added", "modified", "removed")}
-    
-    cfg = get_config()
-    branch_suffix = f"_{branch.replace('/', '_')}" if branch else ""
-    dest_store_path = getattr(cfg, "store_path", "") or os.path.join(os.getcwd(), f"sc_store{branch_suffix}.db")
-    
-    previous_graph = None
-    if os.path.exists(dest_store_path):
-        try:
-            with SCStore(dest_store_path) as old_store:
-                old_repo = old_store.get_metadata("repo_path")
-                if old_repo != context.repo_path:
-                    logger.info("Existing database belongs to a different repository. Skipping incremental merge.")
-                else:
-                    previous_graph = old_store.load_entity_graph()
-                    logger.info("Loaded previous entity graph of %d entities for merging", len(previous_graph.entities))
-        except Exception as ex:
-            logger.warning("Could not load previous entity graph for merging: %s", ex)
-            
-    if previous_graph and changed_files:
-        # Filter out old elements for changed files
-        merged_entities = [e for e in previous_graph.entities if e.file_path not in changed_files]
-        kept_uids = {e.uid for e in merged_entities}
-        
-        merged_relations = [
-            r for r in previous_graph.relations 
-            if r.source_uid in kept_uids and r.target_uid in kept_uids
-        ]
-        
-        from dna.models import EntityGraph
-        full_graph = EntityGraph(entities=merged_entities, relations=merged_relations)
-        
-        # Add new entities with content hashes attached
-        for e in delta_graph.entities:
-            file_info = next((f for f in inventory.files if f.relative_path == e.file_path), None)
-            if file_info:
-                setattr(e, "hash", file_info.content_hash)
-            full_graph.add_entity(e)
-            
-        # Add new relations
-        for r in delta_graph.relations:
-            full_graph.add_relation(r)
-            
-        logger.info("Merged: previous graph entities=%d, delta graph entities=%d, final merged graph entities=%d",
-                    len(previous_graph.entities), len(delta_graph.entities), len(full_graph.entities))
-        
-        context.data["entities"] = full_graph
-    else:
-        # First run: attach hashes to all entities
-        for e in delta_graph.entities:
-            file_info = next((f for f in inventory.files if f.relative_path == e.file_path), None)
-            if file_info:
-                setattr(e, "hash", file_info.content_hash)
-        logger.info("First analysis run; saving entity graph directly with hashes")
-        
-    # Write to local temp store database path so that subsequent engines (which read from ctx) get the full graph
-    # and saving it updates the temp DB which is copied to destination at the end of execution.
+    hashes = {f.relative_path: f.content_hash for f in inventory.files}
+    for e in graph.entities:
+        if e.file_path in hashes:
+            setattr(e, "hash", hashes[e.file_path])
+
+    # The temp store is copied to its destination at the end of the run.
     with SCStore(context.store_path) as temp_store:
-        temp_store.save_entity_graph(context.data["entities"])
+        temp_store.save_entity_graph(graph)
         temp_store.set_metadata("repo_path", context.repo_path)
         temp_store.set_metadata("analysis_time", "now")
